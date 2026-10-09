@@ -1,0 +1,210 @@
+# Quick Timer - one-off auto-off for a light or fan, with a default fallback.
+#
+# Copy this file to <config>/packages/ (see README for enabling packages), then:
+#   1. Replace  light.CHANGE_ME  with your light (or fan/switch) entity ID.
+#   2. Optional: replace every  example_light  with your own device slug, so the
+#      helper names read well on your dashboard and several devices can coexist.
+#
+# Behaviour
+#   - Light turns on with no timer running -> default timer starts.
+#   - Menu pick (10/30/60 min, 2 hours)   -> timer starts at that length and the
+#                                            light turns on if it was off.
+#   - "Stay on"                            -> timer is cancelled, light stays on.
+#   - Timer finishes                       -> light turns off.
+#   - Light turned off any other way       -> timer is cancelled.
+#
+# Requires Home Assistant 2026.5 or newer (uses the timer.finished trigger).
+# On older versions replace that trigger with:
+#   - trigger: event
+#     event_type: timer.finished
+#     event_data: {entity_id: timer.example_light_auto_off}
+#     id: finished
+
+timer:
+  example_light_auto_off:
+    name: Example Light Auto-Off
+    duration: "00:10:00"
+    restore: true
+    icon: mdi:timer-outline
+
+input_number:
+  example_light_default_minutes:
+    name: Example Light Default Minutes
+    min: 1
+    max: 240
+    step: 1
+    mode: box
+    unit_of_measurement: min
+    icon: mdi:timer-cog-outline
+    # No "initial": the value is restored after a restart. Set it once from the
+    # dashboard or Developer Tools (starts at the minimum, 1).
+
+input_select:
+  example_light_auto_off_menu:
+    name: Example Light Auto-Off Menu
+    options:
+      - Choose timer
+      - 10 minutes
+      - 30 minutes
+      - 60 minutes
+      - 2 hours
+      - Stay on
+    initial: Choose timer
+    icon: mdi:timer-sand
+
+script:
+  example_light_start_timer:
+    alias: Example Light Start Timer
+    description: >-
+      Starts the auto-off timer for a chosen number of minutes and turns the light
+      on if it is off. The timer starts first so the default-timer automation sees
+      it running and leaves it alone.
+    mode: restart
+    fields:
+      minutes:
+        name: Minutes
+        description: How long until the light turns off.
+        required: true
+        example: 30
+        selector:
+          number:
+            min: 1
+            max: 240
+            unit_of_measurement: min
+    sequence:
+      - action: timer.start
+        target:
+          entity_id: timer.example_light_auto_off
+        data:
+          duration: "{{ (minutes | int) * 60 }}"
+      - if:
+          - condition: state
+            entity_id: light.CHANGE_ME
+            state: "off"
+        then:
+          - action: light.turn_on
+            target:
+              entity_id: light.CHANGE_ME
+
+automation:
+  - id: example_light_auto_off
+    alias: Example Light Auto-Off
+    description: >-
+      Default fallback and shutoff. Light turns on with no timer running: start the
+      default timer. Timer finishes: turn the light off. Light turned off any other
+      way: cancel the timer.
+    mode: queued
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: light.CHANGE_ME
+        from: "off"
+        to: "on"
+        id: light_on
+      - trigger: timer.finished
+        target:
+          entity_id: timer.example_light_auto_off
+        id: finished
+      - trigger: state
+        entity_id: light.CHANGE_ME
+        to: "off"
+        id: light_off
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: light_on
+              - condition: state
+                entity_id: timer.example_light_auto_off
+                state: idle
+            sequence:
+              - action: timer.start
+                target:
+                  entity_id: timer.example_light_auto_off
+                data:
+                  duration: >-
+                    {{ (states('input_number.example_light_default_minutes') | int(10)) * 60 }}
+          - conditions:
+              - condition: trigger
+                id: finished
+            sequence:
+              - action: light.turn_off
+                target:
+                  entity_id: light.CHANGE_ME
+          - conditions:
+              - condition: trigger
+                id: light_off
+            sequence:
+              - action: timer.cancel
+                target:
+                  entity_id: timer.example_light_auto_off
+
+  - id: example_light_auto_off_menu
+    alias: Example Light Auto-Off Menu
+    description: >-
+      Reacts to the Auto-off dropdown. The timed options start the timer through the
+      script. Stay on cancels the timer. The dropdown then returns to Choose timer.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.example_light_auto_off_menu
+        to: 10 minutes
+        id: m10
+      - trigger: state
+        entity_id: input_select.example_light_auto_off_menu
+        to: 30 minutes
+        id: m30
+      - trigger: state
+        entity_id: input_select.example_light_auto_off_menu
+        to: 60 minutes
+        id: m60
+      - trigger: state
+        entity_id: input_select.example_light_auto_off_menu
+        to: 2 hours
+        id: m120
+      - trigger: state
+        entity_id: input_select.example_light_auto_off_menu
+        to: Stay on
+        id: stay
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: m10
+            sequence:
+              - action: script.example_light_start_timer
+                data:
+                  minutes: 10
+          - conditions:
+              - condition: trigger
+                id: m30
+            sequence:
+              - action: script.example_light_start_timer
+                data:
+                  minutes: 30
+          - conditions:
+              - condition: trigger
+                id: m60
+            sequence:
+              - action: script.example_light_start_timer
+                data:
+                  minutes: 60
+          - conditions:
+              - condition: trigger
+                id: m120
+            sequence:
+              - action: script.example_light_start_timer
+                data:
+                  minutes: 120
+          - conditions:
+              - condition: trigger
+                id: stay
+            sequence:
+              - action: timer.cancel
+                target:
+                  entity_id: timer.example_light_auto_off
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.example_light_auto_off_menu
+        data:
+          option: Choose timer

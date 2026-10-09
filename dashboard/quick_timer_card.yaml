@@ -1,0 +1,19 @@
+# Dashboard card for Quick Timer: one joined card, always the same size.
+# Top line is the timer reading ("Idle", or "Active" with time left).
+# Below it is the one-shot "Choose timer" dropdown.
+# Works in a sections view; paste into a section via "Edit in YAML".
+# Replace example_light with your device slug.
+type: vertical-stack
+grid_options:
+  columns: 6
+cards:
+  - type: tile
+    entity: timer.example_light_auto_off
+    name: Example timer
+    icon: mdi:timer-outline
+  - type: tile
+    entity: input_select.example_light_auto_off_menu
+    name: Auto-off
+    icon: mdi:timer-sand
+    features:
+      - type: select-options
