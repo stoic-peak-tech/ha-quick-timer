@@ -12,6 +12,8 @@
 #   - "Stay on"                            -> timer is cancelled, light stays on.
 #   - Timer finishes                       -> light turns off.
 #   - Light turned off any other way       -> timer is cancelled.
+#   - Timer started from its own popup     -> light turns on if it was off, so a
+#     (hold the tile, enter time, Set)        custom time works like a menu pick.
 #
 # Requires Home Assistant 2026.5 or newer (uses the timer.finished trigger).
 # On older versions replace that trigger with:
@@ -208,3 +210,27 @@ automation:
           entity_id: input_select.example_light_auto_off_menu
         data:
           option: Choose timer
+
+  - id: example_light_auto_off_timer_set
+    alias: Example Light Auto-Off Timer Set Turns Light On
+    description: >-
+      When the timer is started or restarted from its popup (Set), turn the light on
+      if it is off, so a custom time behaves like the dropdown picks.
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: timer.started
+        event_data:
+          entity_id: timer.example_light_auto_off
+      - trigger: event
+        event_type: timer.restarted
+        event_data:
+          entity_id: timer.example_light_auto_off
+    conditions:
+      - condition: state
+        entity_id: light.CHANGE_ME
+        state: "off"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.CHANGE_ME

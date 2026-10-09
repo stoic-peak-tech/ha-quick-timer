@@ -1,19 +1,17 @@
-# Dashboard card for Quick Timer: one joined card, always the same size.
-# Top line is the timer reading ("Idle", or "Active" with time left).
-# Below it is the one-shot "Choose timer" dropdown.
+# Dashboard card for Quick Timer: one tile, always the same size.
+# The tile shows the timer reading ("Idle", or "Active" with time left).
+# Tap  -> popup with the "Choose timer" dropdown (10 / 30 / 60 minutes, 2 hours, Stay on).
+# Hold -> the stock timer popup: enter any hh:mm:ss and tap Set for a custom time.
 # Works in a sections view; paste into a section via "Edit in YAML".
 # Replace example_light with your device slug.
-type: vertical-stack
+type: tile
+entity: timer.example_light_auto_off
+name: Example timer
+icon: mdi:timer-outline
 grid_options:
   columns: 6
-cards:
-  - type: tile
-    entity: timer.example_light_auto_off
-    name: Example timer
-    icon: mdi:timer-outline
-  - type: tile
-    entity: input_select.example_light_auto_off_menu
-    name: Auto-off
-    icon: mdi:timer-sand
-    features:
-      - type: select-options
+tap_action:
+  action: more-info
+  entity: input_select.example_light_auto_off_menu
+hold_action:
+  action: more-info
