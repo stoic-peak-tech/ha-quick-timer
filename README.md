@@ -43,3 +43,7 @@ Picking a time does not change the default. To change the default, edit the minu
 - Tested with a Z-Wave dimmer: a 1-minute run, default fallback, dropdown pick, Stay on, and cancel on turn-off all behaved as described.
 - The dropdown is a one-shot menu: it returns to "Choose timer" after each pick. The tile shows the remaining time; tapping it opens the dropdown and holding it opens the timer popup for a custom time.
 - One set of helpers per device. For a reusable version that works for many devices, see the [Quick Timer blueprint](https://github.com/stoic-peak-tech/ha-quick-timer-blueprint).
+
+## Support
+
+Quick Timer is free. If it saved you some time, you can [buy me a coffee](https://buy.stripe.com/eVq28t1T5bptaxW9NR87K00).
